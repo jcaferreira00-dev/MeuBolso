@@ -167,6 +167,11 @@
     elLivre.textContent = formatMoedaCompacta(livre);
     elLivre.parentElement.classList.toggle("negativo", livre < 0);
 
+    const estourados = envelopes.filter((e) => e.limite > 0 && gastoEnvelope(e.id, period) > e.limite).length;
+    document.getElementById("stat-estourados").textContent = estourados ? estourados + (estourados > 1 ? " envelopes" : " envelope") : "nenhum";
+    document.querySelector(".hero").classList.toggle("estourou", livre < 0);
+    document.getElementById("n-envelopes").textContent = envelopes.length;
+    document.getElementById("sec-envelopes").hidden = envelopes.length === 0;
     const pct = orcado > 0 ? Math.min(100, (gasto / orcado) * 100) : 0;
     const fill = document.getElementById("ledger-bar-fill");
     fill.style.width = pct + "%";
@@ -177,7 +182,7 @@
   function statusDoEnvelope(spent, limite) {
     if (limite <= 0) return { key: "ok", label: "sem limite", color: "var(--teal)" };
     const pct = (spent / limite) * 100;
-    if (pct > 100) return { key: "estourado", label: "estourou", color: "var(--brick)", pct };
+    if (pct > 100) return { key: "estourado", label: Math.round(pct) + "%", color: "var(--brick)", pct };
     if (pct >= 80) return { key: "atencao", label: Math.round(pct) + "%", color: "var(--gold)", pct };
     return { key: "ok", label: Math.round(pct) + "%", color: "var(--teal)", pct };
   }
@@ -212,11 +217,11 @@
 
       let rodapeTexto;
       if (env.limite <= 0) {
-        rodapeTexto = "Sem limite definido para este envelope";
+        rodapeTexto = "Sem limite definido";
       } else if (restante >= 0) {
-        rodapeTexto = `Restam ${formatMoedaCompacta(restante)} disponíveis`;
+        rodapeTexto = `Restam ${formatMoedaCompacta(restante)}`;
       } else {
-        rodapeTexto = `Estourou em ${formatMoedaCompacta(Math.abs(restante))}`;
+        rodapeTexto = `Estourou ${formatMoedaCompacta(Math.abs(restante))}`;
       }
 
       const progressoHtml = env.limite > 0 ? `
@@ -229,10 +234,10 @@
           </div>` : "";
 
       const card = document.createElement("div");
-      card.className = "envelope-card";
+      card.className = "envelope-card" + (status.key === "estourado" ? " estourado" : "");
       card.style.background = `linear-gradient(135deg, rgba(255,255,255,0.30), rgba(255,255,255,0) 45%), ${paper.bg}`;
       card.innerHTML = `
-        <div class="envelope-flap" style="background:linear-gradient(180deg, rgba(255,255,255,0.20), rgba(0,0,0,0.10)), ${paper.dark}"></div>
+        <div class="envelope-flap" style="background:linear-gradient(180deg, ${paper.bg}, ${paper.dark})"></div>
         <div class="envelope-seal" style="--pct:${pctClamped};--seal-color:${status.color}">
           <span class="material-symbols-outlined">${env.icon}</span>
         </div>
@@ -339,9 +344,9 @@
           <span class="material-symbols-outlined">delete</span>
         </button>
       `;
-      item.querySelector(".extrato-delete").addEventListener("click", (ev) => {
+      item.querySelector(".extrato-delete").addEventListener("click", async (ev) => {
         ev.stopPropagation();
-        if (confirm("Excluir este lançamento?")) {
+        if (await confirmar("Excluir este lançamento?", `${env ? env.nome : "Lançamento"} · ${formatMoeda(t.valor)}`)) {
           transacoes = transacoes.filter((x) => x.id !== t.id);
           saveAll();
           renderTudo();
@@ -397,7 +402,43 @@
     overlay.classList.remove("visible");
   }
 
-  overlay.addEventListener("click", closeSheets);
+  overlay.addEventListener("click", () => { if (cfResolver) fecharConfirm(false); else closeSheets(); });
+
+  // ---- Confirmação própria (no lugar do confirm do navegador) ----
+  let cfResolver = null;
+  function confirmar(titulo, texto, ok) {
+    return new Promise((res) => {
+      cfResolver = res;
+      document.getElementById("cf-titulo").textContent = titulo;
+      document.getElementById("cf-texto").textContent = texto || "";
+      document.getElementById("cf-sim").textContent = ok || "Excluir";
+      document.getElementById("sheet-confirm").classList.add("visible");
+      overlay.classList.add("visible");
+    });
+  }
+  function fecharConfirm(v) {
+    document.getElementById("sheet-confirm").classList.remove("visible");
+    if (!document.querySelector(".sheet.visible")) overlay.classList.remove("visible");
+    if (cfResolver) { const r = cfResolver; cfResolver = null; r(v); }
+  }
+  document.getElementById("cf-nao").addEventListener("click", () => fecharConfirm(false));
+  document.getElementById("cf-sim").addEventListener("click", () => fecharConfirm(true));
+
+  // ---- Valores: digite só os números (11073 → 110,73) ----
+  function fmtIn(v) { return (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  document.querySelectorAll("input.money").forEach((el) => el.addEventListener("input", () => {
+    const dig = el.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+    el.value = dig ? fmtIn(parseInt(dig, 10) / 100) : "";
+  }));
+
+  // ---- Tema: automático (segue o iPhone), claro ou escuro ----
+  function aplicarTema(t) {
+    try { if (t === "auto") localStorage.removeItem("app_tema"); else localStorage.setItem("app_tema", t); } catch (e) {}
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+    document.querySelectorAll("#temaSeg button").forEach((b) => b.classList.toggle("on", b.dataset.tema === t));
+  }
+  document.getElementById("temaSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) aplicarTema(b.dataset.tema); });
+  aplicarTema((() => { try { return localStorage.getItem("app_tema") || "auto"; } catch (e) { return "auto"; } })());
 
   // ---- Sheet: novo lançamento ----
   function renderChipsEnvelope() {
@@ -498,7 +539,7 @@
     if (id) {
       const env = envelopes.find((e) => e.id === id);
       document.getElementById("input-nome-envelope").value = env.nome;
-      document.getElementById("input-limite-envelope").value = String(env.limite).replace(".", ",");
+      document.getElementById("input-limite-envelope").value = env.limite > 0 ? fmtIn(env.limite) : "";
       iconSelecionado = env.icon;
       paperSelecionado = env.paper;
       titulo.textContent = "Editar envelope";
@@ -550,9 +591,9 @@
     showToast("Envelope salvo");
   });
 
-  document.getElementById("btn-excluir-envelope").addEventListener("click", () => {
+  document.getElementById("btn-excluir-envelope").addEventListener("click", async () => {
     if (!envelopeEmEdicaoId) return;
-    if (!confirm("Excluir este envelope e todos os lançamentos dele?")) return;
+    if (!(await confirmar("Excluir este envelope?", "Os lançamentos dele também saem deste aparelho."))) return;
     transacoes = transacoes.filter((t) => t.envelopeId !== envelopeEmEdicaoId);
     envelopes = envelopes.filter((e) => e.id !== envelopeEmEdicaoId);
     saveAll();
@@ -626,8 +667,8 @@
     reader.readAsText(file);
   });
 
-  document.getElementById("btn-apagar-tudo").addEventListener("click", () => {
-    if (!confirm("Apagar todos os envelopes e lançamentos deste aparelho? Essa ação não pode ser desfeita.")) return;
+  document.getElementById("btn-apagar-tudo").addEventListener("click", async () => {
+    if (!(await confirmar("Apagar todos os dados?", "Envelopes e lançamentos saem deste aparelho. Não dá para desfazer.", "Apagar tudo"))) return;
     envelopes = [];
     transacoes = [];
     config = { diaFechamento: 1 };

@@ -1,13 +1,13 @@
 {
-  "name": "Meu Bolso — controle por envelopes",
-  "short_name": "Meu Bolso",
-  "description": "Divida seu dinheiro em envelopes digitais e nunca mais estoure o orçamento do mês.",
+  "name": "Envelopes",
+  "short_name": "Envelopes",
+  "description": "Orçamento do mês por envelope: quanto ainda pode gastar em cada categoria",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1B2430",
-  "theme_color": "#1B2430",
+  "background_color": "#9A6212",
+  "theme_color": "#9A6212",
   "lang": "pt-BR",
   "icons": [
     {
