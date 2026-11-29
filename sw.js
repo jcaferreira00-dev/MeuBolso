@@ -8,7 +8,7 @@
 // Ao publicar, suba CACHE_VERSION para limpar o cache antigo dos aparelhos.
 // =====================================================
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE_NAME = 'bolsos-cache-' + CACHE_VERSION;
 
 const APP_SHELL = [

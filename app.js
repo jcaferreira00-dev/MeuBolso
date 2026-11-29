@@ -403,6 +403,11 @@
   }
 
   overlay.addEventListener("click", () => { if (cfResolver) fecharConfirm(false); else closeSheets(); });
+  document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", closeSheets));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (cfResolver) fecharConfirm(false); else if (document.querySelector(".sheet.visible")) closeSheets();
+  });
 
   // ---- Confirmação própria (no lugar do confirm do navegador) ----
   let cfResolver = null;

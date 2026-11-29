@@ -28,6 +28,7 @@
   <header class="top">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.6 7.2 12 13l8.4-5.8"/></svg></div>
     <div class="t"><h1>Envelopes</h1><p>Orçamento do mês por envelope</p></div>
+    <button type="button" class="btn-primary hbtn so-pc" onclick="document.getElementById('fab-add').click()"><span class="material-symbols-outlined">add</span>Lançar</button>
     <button class="icon-btn" id="btn-mes-anterior" aria-label="Mês anterior"><span class="material-symbols-outlined">chevron_left</span></button>
     <button class="icon-btn" id="btn-mes-proximo" aria-label="Próximo mês"><span class="material-symbols-outlined">chevron_right</span></button>
   </header>
@@ -180,12 +181,13 @@
 
 <div class="sheet" id="sheet-lancamento">
   <div class="sheet-handle"></div>
-  <h3 class="sheet-title">Novo lançamento</h3>
-
-  <div class="campo">
+  <div class="sheet-head"><h3 class="sheet-title">Novo lançamento</h3><button type="button" class="sheet-x so-pc" data-fechar aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></div>
+  <div class="sheet-main dois lanc">
+  <div class="c"><div class="campo">
     <label>Envelope</label>
     <div class="chips" id="chips-envelope"></div>
-  </div>
+  </div></div>
+  <div class="c">
 
   <div class="campo">
     <label for="input-valor">Valor</label>
@@ -203,14 +205,19 @@
     <label for="input-nota">Nota (opcional)</label>
     <input type="text" id="input-nota" placeholder="Ex: mercado da semana" maxlength="60">
   </div>
-
-  <button class="btn-primary btn-full" id="btn-salvar-lancamento">Salvar lançamento</button>
+  </div></div>
+  <div class="sheet-foot">
+    <button type="button" class="btn-secondary so-pc" data-fechar>Cancelar</button>
+    <button class="btn-primary btn-full" id="btn-salvar-lancamento">Salvar lançamento</button>
+  </div>
 </div>
 
 <!-- SHEET: novo/editar envelope -->
 <div class="sheet" id="sheet-envelope">
   <div class="sheet-handle"></div>
-  <h3 class="sheet-title" id="titulo-sheet-envelope">Novo envelope</h3>
+  <div class="sheet-head"><h3 class="sheet-title" id="titulo-sheet-envelope">Novo envelope</h3><button type="button" class="sheet-x so-pc" data-fechar aria-label="Fechar"><span class="material-symbols-outlined">close</span></button></div>
+  <div class="sheet-main dois env">
+  <div class="c">
 
   <div class="campo">
     <label for="input-nome-envelope">Nome</label>
@@ -225,6 +232,7 @@
     </div>
   </div>
 
+  </div><div class="c">
   <div class="campo">
     <label>Ícone</label>
     <div class="icon-grid" id="icon-grid"></div>
@@ -234,9 +242,12 @@
     <label>Cor do papel</label>
     <div class="paper-grid" id="paper-grid"></div>
   </div>
-
-  <button class="btn-primary btn-full" id="btn-salvar-envelope">Salvar envelope</button>
-  <button class="btn-texto-perigo" id="btn-excluir-envelope" hidden>Excluir este envelope</button>
+  </div></div>
+  <div class="sheet-foot">
+    <button class="btn-texto-perigo" id="btn-excluir-envelope" hidden>Excluir este envelope</button>
+    <button type="button" class="btn-secondary so-pc" data-fechar>Cancelar</button>
+    <button class="btn-primary btn-full" id="btn-salvar-envelope">Salvar envelope</button>
+  </div>
 </div>
 
 <div class="sheet sheet-confirm" id="sheet-confirm">
