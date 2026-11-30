@@ -16,8 +16,7 @@
 
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  signOut, sendPasswordResetEmail
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
@@ -135,6 +134,13 @@ onAuthStateChanged(auth, async (u) => {
 });
 
 window.Nuvem = { alterou, sincronizar: () => puxar() };
+// mesma interface dos outros apps: usada pela tela de entrada obrigatória (portao.js)
+window.CloudSync = {
+  onAuthStateChanged: (cb) => onAuthStateChanged(auth, cb),
+  login: (email, senha) => signInWithEmailAndPassword(auth, email, senha),
+  logout: () => signOut(auth)
+};
+window.dispatchEvent(new Event("cloudsync-pronto"));
 
 // ------------------------------- quadro de login -------------------------------
 const TXT = {
@@ -152,92 +158,32 @@ function setStatus(s, codigo) {
 function statusHtml() {
   return `<i class="nv-dot ${status}"></i><span>${TXT[status] || ""}${statusCodigo ? ` (${statusCodigo})` : ""}</span>`;
 }
-function traduz(e) {
-  const m = {
-    "auth/invalid-credential": "E-mail ou senha incorretos.",
-    "auth/wrong-password": "E-mail ou senha incorretos.",
-    "auth/user-not-found": "E-mail ou senha incorretos.",
-    "auth/invalid-email": "E-mail inválido.",
-    "auth/email-already-in-use": "Esse e-mail já tem conta. Use Entrar.",
-    "auth/weak-password": "Senha fraca: use pelo menos 6 caracteres.",
-    "auth/network-request-failed": "Sem internet. Tente de novo.",
-    "auth/too-many-requests": "Muitas tentativas. Espere um pouco."
-  };
-  return m[e && e.code] || "Não deu certo. Tente de novo.";
-}
 const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function render() {
   const box = document.getElementById("nuvemBox");
   if (!box) return;
-  if (user) {
-    box.innerHTML = `
-      <div class="nv-conta"><span class="material-symbols-outlined">account_circle</span><b>${esc(user.email)}</b></div>
-      <div class="nv-status">${statusHtml()}</div>
-      <div class="nv-btns">
-        <button type="button" class="nv-btn" data-acao="agora"><span class="material-symbols-outlined">sync</span>Sincronizar</button>
-        <button type="button" class="nv-btn" data-acao="sair"><span class="material-symbols-outlined">logout</span>Sair</button>
-      </div>`;
-  } else {
-    box.innerHTML = `
-      <p class="nv-txt">Entre com a mesma conta dos seus outros apps para guardar estes dados na nuvem e ver em qualquer aparelho.</p>
-      <form class="nv-form" autocomplete="on">
-        <input type="email" name="email" placeholder="E-mail" autocomplete="username" required>
-        <input type="password" name="senha" placeholder="Senha" autocomplete="current-password" required>
-        <div class="nv-erro"></div>
-        <div class="nv-btns">
-          <button type="submit" class="nv-btn nv-pri">Entrar</button>
-          <button type="button" class="nv-btn" data-acao="criar">Criar conta</button>
-        </div>
-        <button type="button" class="nv-link" data-acao="esqueci">Esqueci a senha</button>
-      </form>
-      <div class="nv-status">${statusHtml()}</div>`;
-  }
+  box.innerHTML = user
+    ? `<div class="nv-linha"><div class="nv-conta"><span class="material-symbols-outlined">account_circle</span><b>${esc(user.email)}</b></div>
+        <button type="button" class="nv-sair" data-acao="sair"><span class="material-symbols-outlined">logout</span>Sair</button></div>
+       <div class="nv-status">${statusHtml()}</div>`
+    : `<div class="nv-status">${statusHtml()}</div>`;
 }
 
-document.addEventListener("submit", async (e) => {
-  const f = e.target.closest("#nuvemBox .nv-form"); if (!f) return;
-  e.preventDefault();
-  const err = f.querySelector(".nv-erro"); err.textContent = "";
-  try { await signInWithEmailAndPassword(auth, f.email.value.trim(), f.senha.value); }
-  catch (x) { err.textContent = traduz(x); }
-});
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("#nuvemBox [data-acao]"); if (!b) return;
-  const f = document.querySelector("#nuvemBox .nv-form"), err = f && f.querySelector(".nv-erro");
-  const acao = b.dataset.acao;
-  if (acao === "agora") { setStatus("pend"); puxar(); }
-  else if (acao === "sair") { await signOut(auth); }
-  else if (acao === "criar" && f) {
-    err.textContent = "";
-    if (!f.reportValidity()) return;
-    try { await createUserWithEmailAndPassword(auth, f.email.value.trim(), f.senha.value); }
-    catch (x) { err.textContent = traduz(x); }
-  } else if (acao === "esqueci" && f) {
-    const email = f.email.value.trim();
-    if (!email) { err.textContent = "Digite o e-mail primeiro."; return; }
-    try { await sendPasswordResetEmail(auth, email); err.textContent = "Enviei um link para redefinir a senha."; }
-    catch (x) { err.textContent = traduz(x); }
-  }
+  if (b.dataset.acao === "sair") await signOut(auth);
 });
 
 const css = document.createElement("style");
 css.textContent = `
-#nuvemBox{display:flex;flex-direction:column;gap:10px;}
-#nuvemBox .nv-txt{margin:0;font-size:13px;color:var(--muted,#69727A);line-height:1.45;}
-#nuvemBox .nv-form{display:flex;flex-direction:column;gap:10px;margin:0;}
-#nuvemBox input{width:100%;height:50px;border-radius:14px;border:1px solid var(--line,#E1E4DF);background:var(--surface-2,#EEF0EC);color:inherit;padding:0 14px;font:inherit;font-size:16px;outline:0;-webkit-appearance:none;appearance:none;box-sizing:border-box;}
-#nuvemBox input:focus{border-color:var(--accent,#1F7A48);}
-#nuvemBox .nv-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-#nuvemBox .nv-btn{height:50px;border-radius:14px;border:0;background:var(--surface-2,#EEF0EC);color:inherit;font:inherit;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;}
-#nuvemBox .nv-btn .material-symbols-outlined{font-size:20px;}
-#nuvemBox .nv-pri{background:var(--accent,#1F7A48);color:var(--on-accent,#fff);}
-#nuvemBox .nv-link{background:none;border:0;color:var(--muted,#69727A);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;align-self:center;padding:4px;}
-#nuvemBox .nv-erro{font-size:13px;color:var(--neg,#C93A3A);min-height:0;}
-#nuvemBox .nv-erro:empty{display:none;}
+#nuvemBox{display:flex;flex-direction:column;gap:8px;}
+#nuvemBox .nv-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;}
 #nuvemBox .nv-conta{display:flex;align-items:center;gap:8px;font-size:15px;min-width:0;}
-#nuvemBox .nv-conta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#nuvemBox .nv-conta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
 #nuvemBox .nv-conta .material-symbols-outlined{color:var(--muted,#69727A);}
+#nuvemBox .nv-sair{flex:none;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#E1E4DF);background:transparent;color:var(--muted,#69727A);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:5px;cursor:pointer;}
+#nuvemBox .nv-sair .material-symbols-outlined{font-size:17px;}
 #nuvemBox .nv-status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted,#69727A);}
 #nuvemBox .nv-dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--muted,#69727A);}
 #nuvemBox .nv-dot.ok{background:var(--pos,#178A4E);}
