@@ -31,6 +31,7 @@
   const LS_ENVELOPES = "bolsos_envelopes";
   const LS_TRANSACOES = "bolsos_transacoes";
   const LS_CONFIG = "bolsos_config";
+  const LS_NUVEM_TS = "bolsos_nuvem_ts";
   const VALOR_MAXIMO = 9999999.99;
 
   // ===================== Estado =====================
@@ -57,11 +58,33 @@
     }
   }
 
-  function saveAll() {
+  function gravarLocal() {
     localStorage.setItem(LS_ENVELOPES, JSON.stringify(envelopes));
     localStorage.setItem(LS_TRANSACOES, JSON.stringify(transacoes));
     localStorage.setItem(LS_CONFIG, JSON.stringify(config));
   }
+
+  // toda alteração feita aqui marca a hora e avisa a nuvem (nuvem.js)
+  function saveAll() {
+    gravarLocal();
+    try { localStorage.setItem(LS_NUVEM_TS, String(Date.now())); } catch (e) {}
+    if (window.Nuvem) window.Nuvem.alterou();
+  }
+
+  // ganchos usados pelo nuvem.js (gaveta própria: meubolso_usuarios/{uid})
+  window.NUVEM_APP = {
+    pegar: () => ({ envelopes, transacoes, config }),
+    temDados: () => envelopes.length > 0 || transacoes.length > 0,
+    aplicar: (d) => {
+      if (!d || !Array.isArray(d.envelopes) || !Array.isArray(d.transacoes)) return;
+      envelopes = d.envelopes;
+      transacoes = d.transacoes;
+      config = d.config || { diaFechamento: 1 };
+      gravarLocal();
+      popularConfigDiaFechamento();
+      renderTudo();
+    },
+  };
 
   function generateId() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -673,7 +696,7 @@
   });
 
   document.getElementById("btn-apagar-tudo").addEventListener("click", async () => {
-    if (!(await confirmar("Apagar todos os dados?", "Envelopes e lançamentos saem deste aparelho. Não dá para desfazer.", "Apagar tudo"))) return;
+    if (!(await confirmar("Apagar todos os dados?", "Envelopes e lançamentos saem deste aparelho e da nuvem. Não dá para desfazer.", "Apagar tudo"))) return;
     envelopes = [];
     transacoes = [];
     config = { diaFechamento: 1 };

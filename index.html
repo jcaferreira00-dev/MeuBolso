@@ -106,8 +106,17 @@
       <div class="ajuste-card">
         <div class="ajuste-row ajuste-row-stack">
           <div>
+            <strong>Conta e nuvem</strong>
+          </div>
+          <div id="nuvemBox"></div>
+        </div>
+      </div>
+
+      <div class="ajuste-card">
+        <div class="ajuste-row ajuste-row-stack">
+          <div>
             <strong>Backup dos seus dados</strong>
-            <p class="ajuste-desc">Tudo fica salvo só neste aparelho. Exporte de vez em quando para não perder nada.</p>
+            <p class="ajuste-desc">Uma cópia em arquivo, para guardar onde quiser.</p>
           </div>
           <div class="ajuste-botoes">
             <button class="btn-secondary" id="btn-exportar">
@@ -135,14 +144,14 @@
         <div class="ajuste-row">
           <div>
             <strong>Apagar todos os dados</strong>
-            <p class="ajuste-desc">Remove envelopes e lançamentos deste aparelho. Não tem como desfazer.</p>
+            <p class="ajuste-desc">Remove envelopes e lançamentos deste aparelho e da nuvem. Não tem como desfazer.</p>
           </div>
           <button class="btn-perigo" id="btn-apagar-tudo">Apagar tudo</button>
         </div>
       </div>
 
       <div class="sobre-app">
-        <p>Envelopes 2.0 · seus dados ficam só no seu aparelho, sem nuvem.</p>
+        <p>Envelopes 2.1 · seus dados ficam no aparelho e, com a conta conectada, na sua nuvem.</p>
         <a href="privacy.html">Política de privacidade</a>
       </div>
     </section>
@@ -261,6 +270,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="app.js"></script>
+<script type="module" src="nuvem.js" data-nuvem data-colecao="meubolso_usuarios" data-ts="bolsos_nuvem_ts"></script>
 <script>
 /* Ajuste automático de texto (29/11/2026, pedido do João): número ou texto numa linha só
    (white-space: nowrap) que passa da borda do bloco diminui a letra só o necessário para caber.
