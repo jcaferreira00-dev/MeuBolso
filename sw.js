@@ -8,7 +8,7 @@
 // Ao publicar, suba CACHE_VERSION para limpar o cache antigo dos aparelhos.
 // =====================================================
 
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE_NAME = 'bolsos-cache-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './app.js',
   './nuvem.js',
   './portao.js',
+  './topo.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
